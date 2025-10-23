@@ -1,0 +1,118 @@
+// Postgres
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Agency {
+  id        String   @id @default(cuid())
+  name      String
+  domain    String   @unique
+  plan      String   @default("base")
+  credits   Int      @default(50)
+  branding  Json?
+  members   Member[]
+  sites     Site[]
+  usage     Usage[]
+  auditLogs AuditLog[]
+  createdAt DateTime @default(now())
+}
+
+model Member {
+  id        String   @id @default(cuid())
+  agencyId  String
+  userId    String
+  role      Role
+  createdAt DateTime @default(now())
+  @@index([agencyId])
+}
+
+enum Role {
+  admin
+  dev
+  pm
+  client
+}
+
+model Site {
+  id               String   @id @default(cuid())
+  agencyId         String
+  name             String
+  repoOwner        String
+  repoName         String
+  ghInstallationId String
+  createdAt        DateTime @default(now())
+  sessions         PromptSession[]
+  proposedChanges  ProposedChange[]
+  @@index([agencyId])
+}
+
+model PromptSession {
+  id        String   @id @default(cuid())
+  siteId    String
+  authorId  String
+  role      Role
+  prompt    String
+  status    SessionStatus @default(draft)
+  createdAt DateTime @default(now())
+  approvals Approval[]
+  change    ProposedChange?
+  @@index([siteId])
+}
+
+enum SessionStatus {
+  draft
+  preview_ready
+  client_ok
+  agency_review
+  approved
+  rework
+  done
+}
+
+model ProposedChange {
+  id          String   @id @default(cuid())
+  siteId      String
+  sessionId   String   @unique
+  branch      String
+  prNumber    Int?
+  prUrl       String?
+  previewUrl  String?
+  checks      String?  // JSON string of checks status
+  summary     String?
+  createdAt   DateTime @default(now())
+  @@index([siteId])
+}
+
+model Approval {
+  id        String   @id @default(cuid())
+  sessionId String
+  byRole    Role
+  decision  String   // "ok" | "reject"
+  note      String?
+  createdAt DateTime @default(now())
+  @@index([sessionId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  siteId    String
+  type      String   // CREATED_SESSION | OPENED_PR | MERGED_PR | DEPLOYED | ...
+  payload   String   // JSON payload
+  payloadHash String
+  prevHash  String?
+  createdAt DateTime @default(now())
+  @@index([siteId])
+}
+
+model Usage {
+  id        String   @id @default(cuid())
+  agencyId  String
+  month     String   // YYYY-MM
+  prompts   Int      @default(0)
+  createdAt DateTime @default(now())
+  @@unique([agencyId, month])
+}

@@ -1,0 +1,43 @@
+openapi: 3.0.3
+info:
+  title: Prompt Review API
+  version: 0.1.0
+servers:
+  - url: https://api.promptreviewroom.example.com
+paths:
+  /api/sites:
+    get:
+      summary: List sites for current tenant
+      responses:
+        "200":
+          description: OK
+    post:
+      summary: Create site (link GitHub repo)
+      responses:
+        "201":
+          description: Created
+  /api/sites/{siteId}/prompt-sessions:
+    post:
+      summary: Create prompt session (client request)
+      responses:
+        "201": { description: Created }
+  /api/prompt-sessions/{sessionId}:
+    get:
+      summary: Get session detail
+      responses: { "200": { description: OK } }
+    patch:
+      summary: Update session (state changes)
+      responses: { "200": { description: OK } }
+  /api/proposed-changes/{id}/approve:
+    post:
+      summary: Agency approves & merges PR
+      responses: { "200": { description: OK } }
+  /api/webhooks/github:
+    post:
+      summary: GitHub webhook receiver
+      responses: { "200": { description: OK } }
+  /api/webhooks/deploy:
+    post:
+      summary: Deploy provider webhook (preview/prod)
+      responses: { "200": { description: OK } }
+components: {}
